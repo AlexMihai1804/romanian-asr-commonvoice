@@ -1,0 +1,21 @@
+# Mirrors the direct Python package installs inside train_ro_asr.ipynb.
+# Install PyTorch separately to match your CUDA stack.
+# The notebook also expects NVIDIA NeMo to be installed from source:
+#   git clone --depth 1 https://github.com/NVIDIA-NeMo/NeMo.git workspace/NeMo
+#   pip install -e "./workspace/NeMo[asr]"
+
+wheel
+setuptools<81
+jupyterlab
+notebook
+ipykernel
+numpy
+pandas
+pyyaml
+jiwer
+tqdm
+sentencepiece
+soundfile
+tensorboard
+mutagen
+nbformat

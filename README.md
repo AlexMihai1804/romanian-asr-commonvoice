@@ -1,130 +1,141 @@
 # Romanian ASR on Common Voice
 
-## Fixed Setup
+Notebook-first fine-tuning pipeline for Romanian automatic speech recognition on Mozilla Common Voice 24. The project adapts NVIDIA's pretrained `nvidia/stt_en_fastconformer_ctc_large` model to Romanian and keeps the full training/evaluation flow in a single reproducible notebook.
+
+## Current Best Result
 
 | Item | Value |
 | --- | --- |
+| Original experiment run | `run9` |
+| Published release | [run9](https://github.com/AlexMihai1804/romanian-asr-commonvoice/releases/tag/run9) |
+| Checkpoint asset | `run9.nemo` |
 | Base model | `nvidia/stt_en_fastconformer_ctc_large` |
-| Tokenizer | `SentencePiece BPE`, `128` tokens |
 | Dataset | `Common Voice 24 Romanian` |
-| Split target | `speaker-disjoint`, about `80 / 10 / 10` |
-| Stage 1 | frozen encoder |
-| Stage 1 LR | `2e-4` |
-| Stage 1 warmup | `50` |
-| Stage 1 max steps | `300` |
+| Greedy dev WER | `0.0784` |
+| Greedy test all WER | `0.0515` |
+| Greedy test validated WER | `0.0433` |
+| 6-gram KenLM dev WER | `0.0262` |
+| 6-gram KenLM test all WER | `0.0162` |
+| 6-gram KenLM test validated WER | `0.0112` |
 
-## Public Notebook
+## Overview
 
-The repository keeps a single notebook: [train_ro_asr.ipynb](train_ro_asr.ipynb).
+This repository packages a staged Romanian ASR training workflow around a single notebook, [train_ro_asr.ipynb](train_ro_asr.ipynb). The notebook handles:
 
-## Checkpoints
+1. dataset download and extraction for Common Voice 24 Romanian
+2. Romanian text normalization
+3. speaker-disjoint manifest preparation
+4. SentencePiece tokenizer training
+5. staged FastConformer fine-tuning
+6. greedy evaluation on dev and test
+7. optional beam-search evaluation with a 6-gram KenLM model
 
-Checkpoints use a minimal local naming scheme documented in [models/README.md](models/README.md), while the `.nemo` files themselves stay out of Git.
+The target problem is practical Romanian speech-to-text with a transparent training recipe rather than a model card without implementation details.
 
-## Experiments
+## Why It Is Technically Interesting
 
-| ID | Run | Speed | Noise | Noise mix | Noise SNR | Train bs | Train dur | Train buckets | Eval bs | Eval dur | Val / epoch | Stage 2 LR | Warmup | Ep2 max | Pat | TopK | SpecAug | Greedy dev WER | Greedy test all | Greedy test validated | LM | Beam | Alpha | Beta | LM dev WER | LM test all | LM test validated | Duration | Model |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `2026-03-21_10-11-36` | `no` | `-` | `-` | `-` | `6` | `-` | `-` | `-` | `-` | about `3.5` | `5e-5` | `100` | `-` | `-` | `-` | `-` | about `0.2150` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | about `13h` | deleted |
-| 2 | `2026-03-22_03-17-41` | `no` | `no` | `-` | `-` | `24` | `96.0` | `40` | `16` | `-` | `2` | `5e-5` | `100` | `-` | `-` | `-` | `-` | `0.2425` | `0.1893` | `0.1756` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | about `5h 22m` | deleted |
-| 3 | `2026-03-22_20-21-00` | `no` | `no` | `-` | `-` | `24` | `96.0` | `40` | `16` | `-` | `2` | `8e-5` | `300` | `30` | `6` | `1` | `-` | `0.1969` | `0.1442` | `0.1289` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | about `4h 27m` | `run1.nemo` |
-| 4 | `2026-03-23_02-28-15` | `no` | `no` | `-` | `-` | `32` | `128.0` | `64` | `24` | `192.0` | `2` | `1e-4` | `400` | `30` | `10` | `1` | `default` | `0.1933` | `0.1423` | `0.1275` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | about `3h 04m` | `run2.nemo` |
-| 5 | `2026-03-23_09-36-45` | `yes` | `no` | `-` | `-` | `32` | `128.0` | `64` | `24` | `192.0` | `2` | `1e-4` | `400` | `30` | `10` | `1` | `default` | `0.0985` | `0.0670` | `0.0569` | `KenLM 6-gram` | `64` | `1.0` | `0.5` | `0.0485` | `0.0302` | `-` | about `11h 06m` | `run3.nemo` |
-| 6 | `2026-03-24_02-43-18` | `yes` | `no` | `-` | `-` | `32` | `128.0` | `64` | `24` | `192.0` | `2` | `1e-4` | `400` | `40` | `12` | `3` | `default` | `0.0828` | `0.0523` | `0.0421` | `KenLM 6-gram` | `64` | `2.0` | `1.0` | `0.0325` | `0.0183` | `0.0122` | about `16h 11m` | `run4.nemo` |
-| 7 | `2026-03-24_22-27-49` | `yes` | `yes` | `0.35` | `15-25` | `32` | `128.0` | `64` | `24` | `192.0` | `2` | `1e-4` | `400` | `40` | `12` | `3` | `default` | `0.0863` | `0.0535` | `0.0436` | `KenLM 6-gram` | `64` | `2.0` | `1.0` | `0.0302` | `0.0187` | `0.0134` | stopped at `epoch 31`, about `9h 03m` | `run5.nemo` |
-| 8 | `2026-03-25_11-19-49` | `yes` | `yes` | `0.2` | `10-30` | `32` | `128.0` | `64` | `24` | `192.0` | `2` | `1e-4` | `400` | `40` | `12` | `3` | `default` | `0.0829` | `0.0523` | `0.0448` | `KenLM 6-gram` | `64` | `2.0` | `1.0` | `0.0311` | `0.0173` | `0.0120` | about `14h 48m` | `run6.nemo` |
-| 9 | `2026-03-26_21-58-16` | `yes` | `yes` | `0.2` | `10-30` | `32` | `128.0` | `64` | `24` | `192.0` | `2` | `1e-4` | `400` | `45` | `14` | `3` | `default` | `0.0784` | `0.0515` | `0.0433` | `KenLM 6-gram` | `96` | `2.35` | `1.6` | `0.0262` | `0.0162` | `0.0112` | about `16h 21m`, `RIR 0.2` | `run7.nemo` |
+- It starts from an English pretrained FastConformer CTC model and retargets it to Romanian with a custom tokenizer and staged fine-tuning.
+- The notebook builds the full data path end to end: normalization, wav16 caching, speaker-disjoint splits, tokenizer training, training, greedy evaluation, and optional LM rescoring.
+- The training recipe combines Lhotse bucketing, speed perturbation, SpecAugment, MUSAN noise mixing, and RIR augmentation in one place.
+- The repo publishes the surviving checkpoints as GitHub releases, while keeping the repository itself small and readable.
 
-## Notebook Preset For Next Run
+## Setup
 
-### Data And Loader
+The notebook is designed for WSL/Linux and expects `git` and `ffmpeg` to be available on the system.
 
-| Setting | Value |
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
+git clone --depth 1 https://github.com/NVIDIA-NeMo/NeMo.git workspace/NeMo
+pip install -e "./workspace/NeMo[asr]"
+export NEMO_NOTEBOOK_ROOT="$(pwd)"
+```
+
+If your Common Voice access path requires authentication, export `MDC_API_KEY` before running the download cells.
+
+```bash
+export MDC_API_KEY=...
+```
+
+The CUDA wheel index above matches the install command used inside the notebook. If your environment uses a different CUDA stack, adjust the PyTorch install accordingly.
+
+## Notebook Workflow
+
+[train_ro_asr.ipynb](train_ro_asr.ipynb) is the main entrypoint. Run it top to bottom.
+
+- Cells `1-4`: path setup, dependency installation, imports, and main config
+- Cells `5-10`: text normalization, dataset download, wav conversion, and speaker-disjoint manifest preparation
+- Cells `11-15`: tokenizer training and staged model training
+- Cells `16-17`: greedy evaluation on `dev`, `test_all`, and `test_validated_only`
+- Cells `18-20`: optional KenLM build plus beam-search evaluation on dev and test
+
+If you want to evaluate an existing checkpoint instead of retraining, set `best_nemo` to a local `.nemo` file and run the evaluation sections.
+
+## Training Setup
+
+This section summarizes the current notebook configuration, not every historical run.
+
+| Item | Value |
 | --- | --- |
-| `train_batch_size` | `32` |
-| `train_batch_duration` | `128.0` |
-| `train_use_bucketing` | `true` |
-| `train_num_buckets` | `64` |
-| `eval_batch_size` | `24` |
-| `eval_batch_duration` | `192.0` |
-| `eval_use_bucketing` | `true` |
-| `eval_num_buckets` | `24` |
-| `final_eval_batch_size` | `32` |
-| `speed_perturb_enabled` | `true` |
-| `speed_perturb_note` | `Lhotse uses 0.9 / 1.0 / 1.1 when enabled` |
-| `epoch_estimate_multiplier_when_speed_perturb_enabled` | `3.0` |
-| `max_duration` | `8.0` |
-| `min_duration` | `0.1` |
-| `num_workers` | `8` |
-| `pin_memory` | `true` |
-| `use_lhotse` | `true` |
-| `pretokenize` | `false` |
-| `exp_root` | `/home/alex/NEMO/workspace/ro_cv24_official/experiments_wsl` |
-| `report_root` | `/home/alex/NEMO/workspace/ro_cv24_official/reports` |
+| Dataset | `Common Voice 24 Romanian` |
+| Split strategy | speaker-disjoint, about `80 / 10 / 10` |
+| Base model | `nvidia/stt_en_fastconformer_ctc_large` |
+| Tokenizer | SentencePiece BPE, `128` tokens |
+| Audio | cached to mono `16 kHz` wav |
+| Stage 1 | frozen encoder, tokenizer update enabled |
+| Stage 1 LR / warmup / limit | `2e-4` / `50` / `300` steps |
+| Stage 2 | full fine-tuning from stage 1 checkpoint |
+| Stage 2 LR / warmup / max epochs | `1e-4` / `400` / `45` |
+| Early stopping | enabled, patience `14`, min delta `0.0005` |
+| Train batch | duration-based, `32` batch size target, `128.0 s` |
+| Eval batch | duration-based, `24` batch size target, `192.0 s` |
+| Bucketing | Lhotse enabled, `64` train buckets, `24` eval buckets |
+| Augmentation | speed perturbation, SpecAugment, MUSAN noise |
+| MUSAN config | parts `noise,speech`, mix prob `0.2`, SNR `10-30 dB` |
+| RIR augmentation | enabled, probability `0.2` |
+| LM evaluation | optional 6-gram KenLM, beam width `96`, alpha `2.35`, beta `1.6` |
 
-### Optimization And Validation
+## Experiments Summary
 
-| Setting | Value |
-| --- | --- |
-| `accumulate_grad_batches` | `1` |
-| `precision` | `16` |
-| `allow_tf32` | `true` |
-| `benchmark` | `true` |
-| `gradient_clip_val` | `1.0` |
-| `validations_per_epoch` | `2` |
-| `decoding_strategy` | `greedy_batch` |
-| `stage2_lr` | `1e-4` |
-| `stage2_warmup_steps` | `400` |
-| `stage2_max_epochs` | `40` |
-| `stage2_early_stopping_enabled` | `true` |
-| `stage2_early_stopping_patience` | `12` |
-| `stage2_early_stopping_min_delta` | `0.0005` |
+Surviving checkpoints start at original `run3`. Earlier `run1` and `run2` existed during early experimentation but were deleted and are not published as artifacts.
 
-### Regularization And Checkpoints
+| Original run | Main change | Greedy dev | Greedy test all | Greedy test validated | LM dev | LM test all | LM test validated | Published asset |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `run3` | no speed perturb, no noise | `0.1969` | `0.1442` | `0.1289` | `-` | `-` | `-` | `run3.nemo` |
+| `run4` | larger duration-based batches | `0.1933` | `0.1423` | `0.1275` | `-` | `-` | `-` | `run4.nemo` |
+| `run5` | speed perturb enabled | `0.0985` | `0.0670` | `0.0569` | `0.0485` | `0.0302` | `-` | `run5.nemo` |
+| `run6` | stronger training and LM tuning | `0.0828` | `0.0523` | `0.0421` | `0.0325` | `0.0183` | `0.0122` | `run6.nemo` |
+| `run7` | noise augmentation, stopped at epoch 31 | `0.0863` | `0.0535` | `0.0436` | `0.0302` | `0.0187` | `0.0134` | `run7.nemo` |
+| `run8` | noise mix `0.2`, SNR `10-30 dB` | `0.0829` | `0.0523` | `0.0448` | `0.0311` | `0.0173` | `0.0120` | `run8.nemo` |
+| `run9` | noise mix `0.2` plus `RIR 0.2` | `0.0784` | `0.0515` | `0.0433` | `0.0262` | `0.0162` | `0.0112` | `run9.nemo` |
 
-| Setting | Value |
-| --- | --- |
-| `spec_augment_enabled` | `true` |
-| `spec_augment_freq_masks` | `2` |
-| `spec_augment_time_masks` | `10` |
-| `spec_augment_freq_width` | `27` |
-| `spec_augment_time_width` | `0.05` |
-| `checkpoint_save_top_k` | `3` |
-| `checkpoint_save_last` | `false` |
-| `checkpoint_always_save_nemo` | `false` |
+## Inference and Evaluation
 
-### Noise (MUSAN)
+The repo does not ship a separate inference script. Evaluation lives in the notebook:
 
-| Setting | Value |
-| --- | --- |
-| `musan_noise_enabled` | `true` |
-| `musan_download_if_missing` | `true` |
-| `musan_root` | `/home/alex/NEMO/workspace/ro_cv24_official/musan` |
-| `musan_parts` | `music, noise, speech` |
-| `noise_mix_prob` | `0.2` |
-| `noise_snr` | `10.0 - 30.0 dB` |
-| `noise_path` | `musan/musan_cuts_music_noise_speech.jsonl.gz` |
+- Greedy evaluation restores a `.nemo` checkpoint with `ASRModel.restore_from(...)` and computes WER on `dev_manifest.json`, `test_manifest.json`, and `test_validated_only_manifest.json`.
+- Beam-search evaluation uses NeMo's KenLM helper scripts and writes results into the notebook report directory.
 
-### Decoding (LM)
+For a quick checkpoint inspection flow, download a published `.nemo` file from the releases page, set `best_nemo = Path("...")` in the notebook, and run the evaluation sections.
 
-| Setting | Value |
-| --- | --- |
-| `lm_enabled` | `false` |
-| `kenlm_ngram_order` | `6` |
-| `kenlm_model_file` | `lm/ro_cv24_6gram.binary` |
-| `kenlm_bin_path` | `NeMo/decoders/kenlm/build/bin` |
-| `beam_width` | `96` |
-| `beam_alpha` | `2.35` |
-| `beam_beta` | `1.6` |
-| `lm_eval_batch_size` | `16` |
-| `lm_eval_manifest` | `dev_manifest.json` |
+## Repository Structure
 
-### Logging And Samples
+```text
+.
+|-- README.md
+|-- requirements.txt
+|-- train_ro_asr.ipynb
+`-- models/
+    `-- README.md
+```
 
-| Setting | Value |
-| --- | --- |
-| `console_log_every_n_steps` | `200` |
-| `profile_log_every_n_steps` | `200` |
-| `sample_prediction_count` | `5` |
-| `sample_prediction_every_n_validations` | `4` |
-| `sample_prediction_batch_size` | `16` |
+## Checkpoints and Releases
+
+The repository keeps checkpoint binaries out of git history. Published models are attached to GitHub releases:
+
+- releases page: https://github.com/AlexMihai1804/romanian-asr-commonvoice/releases
+- checkpoint mapping: [models/README.md](models/README.md)
+
+Checkpoint file names now follow the original surviving run IDs directly: `run3.nemo` to `run9.nemo`.
